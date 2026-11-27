@@ -45,7 +45,7 @@ def derive(artifact,expected):
   if state!='published':
    if set(row)!=basic:raise Reject('BRIDGE_PRIVATE_FIELDS')
    continue
-  if set(row) not in (published,published|{'og'}):raise Reject('BRIDGE_FIELDS')
+  if set(row)-{'activity'} not in (published,published|{'og'}):raise Reject('BRIDGE_FIELDS')
   revision=row['revision'];rawpath=row['original']
   if type(revision)!=int or revision<1 or type(row['slideshow'])!=bool or (col!='kolaji' and row['slideshow']):raise Reject('BRIDGE_REV_SLIDES')
   if not isinstance(row['description'],str) or len(row['description'].encode('utf8'))>32768:raise Reject('BRIDGE_TEXT')
@@ -58,6 +58,13 @@ def derive(artifact,expected):
   with Image.open(p) as im:alpha=im.convert('RGBA').getextrema()[3][0]<255
   target={'collection':col,'stem':key,'number':n,'revision':revision,'sha256':row['sha256'],'ext':meta['ext'],
           'source':rel,'publicPath':rel,'alpha':alpha,'slideshow':row['slideshow'],'txt':f'txt/{key}.txt'}
+  if 'activity' in row:
+   dates=row['activity']
+   if (type(dates) is not dict or not dates or dates.keys()-{'published_at','updated_at'}
+       or any(type(v) is not int or not 0<v<=253402300799 for v in dates.values())
+       or dates.get('published_at',0)>dates.get('updated_at',253402300799)):
+    raise Reject('BRIDGE_ACTIVITY')
+   target['activity']=dates
   used.add(rel)
   if row.get('og'):
    ogrel=row['og'].removeprefix('/');op=safe(artifact,ogrel);om=probe(op.read_bytes(),op.suffix,og=True)
