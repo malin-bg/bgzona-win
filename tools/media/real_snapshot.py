@@ -68,19 +68,32 @@ def require_jobs(repo, run, names):
 
 def prove(lab_run, dev_run, commit, sid):
     current_public(commit)
-    lab = api(LAB, '/actions/runs/' + lab_run)
-    dev = api(DEV, '/actions/runs/' + dev_run)
-    for run, repo, repo_id, workflow, branch, actor, title, key in (
-        (lab, LAB, 1426765395, 408732936, 'automation-control', OWNER, 'BGZONA B real', lab_run),
-        (dev, DEV, 1149689018, 232539432, 'main', APP, 'DEV automatic real publication', dev_run),
-    ):
-        require(run['id'] == int(key) and run['workflow_id'] == workflow and run['head_branch'] == branch
-                and run['event'] == 'workflow_dispatch' and run['run_attempt'] == 1
-                and run['actor']['id'] == run['triggering_actor']['id'] == actor
-                and run['status'] == 'completed' and run['conclusion'] == 'success'
-                and run['display_title'] == title
-                and all(run[k]['id'] == repo_id and run[k]['full_name'] == repo
-                        for k in ('repository', 'head_repository')), 'UPSTREAM_RUN_IDENTITY')
+    deadline = time.monotonic() + 600
+    while True:
+        lab = api(LAB, '/actions/runs/' + lab_run)
+        dev = api(DEV, '/actions/runs/' + dev_run)
+        for run, repo, repo_id, workflow, branch, actor, title, key in (
+            (lab, LAB, 1426765395, 408732936, 'automation-control', OWNER, 'BGZONA B real', lab_run),
+            (dev, DEV, 1149689018, 232539432, 'main', APP, 'DEV automatic real publication', dev_run),
+        ):
+            require(run['id'] == int(key) and run['workflow_id'] == workflow and run['head_branch'] == branch
+                    and run['event'] == 'workflow_dispatch' and run['run_attempt'] == 1
+                    and run['actor']['id'] == run['triggering_actor']['id'] == actor
+                    
+                    and run['display_title'] == title
+                    and all(run[k]['id'] == repo_id and run[k]['full_name'] == repo
+                            for k in ('repository', 'head_repository')), 'UPSTREAM_RUN_IDENTITY')
+        for run in (lab, dev):
+            if run['status'] == 'completed':
+                require(run['conclusion'] == 'success', 'UPSTREAM_RUN_FAILED')
+            else:
+                require(run['status'] in ('queued', 'requested', 'waiting', 'pending', 'in_progress'),
+                        'UPSTREAM_RUN_STATUS')
+        if lab['status'] == dev['status'] == 'completed':
+            break
+        current_public(commit)
+        require(time.monotonic() < deadline, 'UPSTREAM_RUN_TIMEOUT')
+        time.sleep(12)
     require_jobs(LAB, lab_run, ('h1-export', 'h1-write', 'h1-consumer', 'h1-dispatch-dev'))
     require_jobs(DEV, dev_run, ('Read-only PUBLIC snapshot DEV acceptance',
                                'Deploy only the admitted real PUBLIC snapshot to DEV'))
