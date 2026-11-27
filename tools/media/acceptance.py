@@ -32,7 +32,7 @@ def gallery_pages(out,rows,ck):
  """Native 50-card media pagers only; preserve production's historical aliases."""
  galleries={}
  for col in ('kolaji','poslaniya'):
-  ordered=sorted((r for r in rows if r['collection']==col),key=lambda r:r['number'])
+  ordered=sorted((r for r in rows if r['collection']==col),key=lambda r:r['number'],reverse=True)
   ids=[r['stem'] for r in ordered];count=max(1,(len(ids)+49)//50)
   paths=[f'{col}/index.html']+[f'{col}/page/{n}/index.html' for n in range(2,count+1)]
   found=([f'{col}/index.html'] if (out/col/'index.html').is_file() else [])

@@ -2,7 +2,7 @@
   <header class="page-header"><h1 id="media-collection-title">{{ if eq .Section "poslaniya" }}Послания, цитати и размисли{{ else }}{{ .Title }}{{ end }}</h1></header>
   {{ with .Content }}<div class="post-content">{{ . }}</div>{{ end }}
   <div id="media-gallery" class="media-grid">
-    {{ $pages := .RegularPages.ByParam "number" }}
+    {{ $pages := (.RegularPages.ByParam "number").Reverse }}
     {{ if gt (len $pages) 50 }}{{ $pages = (.Paginate $pages 50).Pages }}{{ end }}
     {{ range $pages }}
     <figure class="media-card" data-media-id="{{ .Params.stem }}">
