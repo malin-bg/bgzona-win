@@ -51,7 +51,7 @@ def get(url, limit):
     u=urllib.parse.urlsplit(url)
     require(u.scheme=='https' and not u.username and not u.password and u.port in (None,443), 'PROD_READ_ORIGIN')
     api=(u.hostname=='api.github.com' and any(u.path.startswith('/repos/'+r+'/') or u.path=='/repos/'+r
-         for r in (resolve_input.CONTROL,resolve_input.ASSETS,REPOSITORY)))
+         for r in (resolve_input.CONTROL,resolve_input.ASSETS,REPOSITORY,"malin-bg/bgzona-win-dev")))
     browser=(u.hostname=='github.com' and u.path.startswith('/'+resolve_input.CONTROL+'/releases/download/'))
     version=(u.hostname=='dev.bgzona.win' and u.path=='/media-version.json' and re.fullmatch('cid=[0-9a-f]{64}',u.query))
     ledger_archive=(u.hostname=='codeload.github.com' and not u.query and not u.fragment and

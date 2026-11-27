@@ -9,7 +9,9 @@
         ".github/workflows/hugo.yml",
         "tools/media/delivery.py",
         "tools/media/resolve_input.py",
-        "tools/media/input-trust.json"
+        "tools/media/input-trust.json",
+        "tools/media/build.py",
+        "tools/media/real_snapshot.py"
       ]
     },
     "workflow_dispatch": {
@@ -95,18 +97,70 @@
           "run": "set -euo pipefail\nmkdir \"$RUNNER_TEMP/bgz-hugo\"\ncurl --fail --location --silent --show-error --output \"$RUNNER_TEMP/hugo.tar.gz\" https://github.com/gohugoio/hugo/releases/download/v0.155.2/hugo_extended_0.155.2_linux-amd64.tar.gz\nprintf '%s  %s\\n' '2bf76c75610e75fa5d15fd3dd0e1377c16ce4fa7202713283c744a19323ff419' \"$RUNNER_TEMP/hugo.tar.gz\" | sha256sum --check --strict\ntar -xzf \"$RUNNER_TEMP/hugo.tar.gz\" -C \"$RUNNER_TEMP/bgz-hugo\" hugo\n\"$RUNNER_TEMP/bgz-hugo/hugo\" version"
         },
         {
+          "id": "snapshot_selection",
+          "name": "Independently select a production input",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "VERIFY_ONLY": "${{ inputs.verify_only }}"
+          },
+          "shell": "bash",
+          "run": "python -B tools/media/real_snapshot.py select --version \"$RUNNER_TEMP/bgz-prod-public.json\""
+        },
+        {
+          "name": "Checkout immutable DEV snapshot reader",
+          "if": "steps.snapshot_selection.outputs.real == 'true'",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "repository": "malin-bg/bgzona-win-dev",
+            "ref": "578ad7ad111f1d76015aa13ec958a2f0892ffe1c",
+            "path": ".bgz-snapshot-code",
+            "fetch-depth": 1,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout fixed PUBLIC branch",
+          "if": "steps.snapshot_selection.outputs.real == 'true'",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "repository": "malin-bg/bgzona-github-lab",
+            "ref": "publisher-data",
+            "path": ".bgz-public",
+            "fetch-depth": 0,
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Pinned isolated Pillow runtime",
+          "shell": "bash",
+          "run": "set -euo pipefail\nwheel=\"$RUNNER_TEMP/h1-pillow.whl\"\ncurl --disable --silent --fail --proto '=https' --max-time 30 'https://files.pythonhosted.org/packages/e6/99/fdf65cc539e266ab93546c261bdf98411fe165c6e4e13f9dbf597097192b/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl' -o \"$wheel\"\nprintf '%s  %s\\n' '42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca' \"$wheel\" | sha256sum --check --status\nmv \"$wheel\" \"$RUNNER_TEMP/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl\"\n/usr/bin/python3 -I -B -c 'import platform,sys; assert sys.version_info[:2]==(3,12) and platform.machine()==\"x86_64\"'\n/usr/bin/python3 -I -B -m pip --isolated install --quiet --no-index --no-deps --no-cache-dir --no-compile --target \"$RUNNER_TEMP/h1-pillow\" \"$RUNNER_TEMP/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl\"\n",
+          "if": "steps.snapshot_selection.outputs.real == 'true'"
+        },
+        {
+          "id": "real_input",
+          "if": "steps.snapshot_selection.outputs.real == 'true'",
+          "name": "Build, accept and seal the proved PUBLIC snapshot in PROD",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "PYTHONPATH": "${{ runner.temp }}/h1-pillow"
+          },
+          "shell": "bash",
+          "run": "set -euo pipefail\n/usr/bin/python3 -B tools/media/real_snapshot.py build --version \"$RUNNER_TEMP/bgz-prod-public.json\" --work \"$RUNNER_TEMP/bgz-delivery\" --hugo \"$RUNNER_TEMP/bgz-hugo/hugo\""
+        },
+        {
           "name": "Trusted PROD input, current-source build, acceptance and seal",
           "shell": "bash",
           "run": "set -euo pipefail\ntrust=\"$RUNNER_TEMP/bgz-prod-input-trust.json\"\npython -B - \"$trust\" <<'PY'\nimport json,os,re,sys\nfrom pathlib import Path\nsys.path.insert(0,'tools/media')\nimport delivery,resolve_input\nfrom media_support import data,digest\nknown=json.loads(Path('tools/media/input-trust.json').read_bytes())\nif os.environ['GITHUB_EVENT_NAME']=='workflow_dispatch':\n    event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())\n    assert event['sender']['id']==353092585 and event['repository']['id']==1128312231\n    params=event['inputs']\n    required={'accepted_cid','input_trust'}\n    assert isinstance(params,dict) and required<=params.keys()<=required|{'verify_only','published_source','published_run'}\n    assert isinstance(params['input_trust'],str)\n    raw=params['input_trust'].encode();assert 0<len(raw)<=8192\n    obj=json.loads(raw);assert data(obj)==raw and obj['cid']==params['accepted_cid']\n    assert re.fullmatch('[0-9a-f]{64}',obj['cid']) and digest(data(obj['accepted']))==obj['cid']\n    assert all(obj[k]==known[k] for k in ('schema','control_id','assets_id','ledger_genesis'))\nelse:\n    assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_ACTOR_ID']=='252877943'\n    obj=resolve_input.current(known,delivery.get)\nPath(sys.argv[1]).write_bytes(data(obj))\nPY\ncid=\"$(python -B -c 'import json,sys; print(json.load(open(sys.argv[1],encoding=\"utf8\"))[\"cid\"])' \"$trust\")\"\npython -B tools/media/delivery.py --work \"$RUNNER_TEMP/bgz-delivery\" --hugo \"$RUNNER_TEMP/bgz-hugo/hugo\" --accepted-cid \"$cid\" --standard-trust \"$trust\"\npython -B - \"$cid\" <<'PY'\nimport json,os,sys\nfrom html.parser import HTMLParser\nfrom pathlib import Path\nfrom urllib.parse import urlsplit\nroot=Path(os.environ['RUNNER_TEMP'])/'bgz-delivery'\nseal=json.loads((root/'site-seal.json').read_bytes())\nfiles={r['path']:r['sha256'] for r in seal['files']}\ncatalog=json.loads((root/'input/artifact/catalog.json').read_bytes())\npaths={'/media-version.json','/','/kolaji/','/poslaniya/'}\nclass Page(HTMLParser):\n    def __init__(self):super().__init__();self.og=None\n    def handle_starttag(self,t,a):\n        a=dict(a)\n        if t=='meta' and a.get('property')=='og:image':self.og=a.get('content')\nfor row in catalog['items']:\n    if row['state']!='published':continue\n    page=row['page_url'];assert page.startswith('/') and page.endswith('/')\n    doc=Page();doc.feed((root/'candidate/public'/page.lstrip('/')/'index.html').read_text(encoding='utf8'))\n    u=urlsplit(doc.og);assert u.scheme=='https' and u.netloc=='bgzona.win' and not u.query and not u.fragment\n    paths.update((page,row['original'],u.path))\npairs=[]\nfor path in sorted(paths):\n    name=path.lstrip('/')+('index.html' if path.endswith('/') else '')\n    assert name in files and (root/'candidate/public'/name).stat().st_size<=16_000_000\n    pairs.append([path,files[name]])\nwire=json.dumps(pairs,separators=(',',':'),ensure_ascii=True)\nassert len(wire.encode())<=64000\nwith open(os.environ['GITHUB_OUTPUT'],'a',encoding='ascii') as f:\n    f.write('cid='+sys.argv[1]+'\\nchecks='+wire+'\\n')\nPY",
-          "id": "input",
+          "id": "legacy_input",
           "env": {
             "GH_TOKEN": "${{ github.token }}"
-          }
+          },
+          "if": "steps.snapshot_selection.outputs.real != 'true'"
         },
         {
           "name": "Verify accepted output immediately before upload",
           "shell": "bash",
-          "run": "python -B tools/media/artifact_seal.py verify --root \"$RUNNER_TEMP/bgz-delivery/candidate/public\" --manifest \"$RUNNER_TEMP/bgz-delivery/site-seal.json\" --expected-digest \"$(cat \"$RUNNER_TEMP/bgz-delivery/site-tree.sha256\")\"\npython -B - <<'PY'\nimport json,os,sys\nsys.path.insert(0,'tools/media')\nimport delivery\nx=json.loads(delivery.get('https://api.github.com/repos/malin-bg/bgzona-win/git/ref/heads/main',32000))\nassert x['object']['sha']==os.environ['GITHUB_SHA'],'PROD_SOURCE_MOVED'\nPY",
+          "run": "python -B tools/media/artifact_seal.py verify --root \"$RUNNER_TEMP/bgz-delivery/candidate/public\" --manifest \"$RUNNER_TEMP/bgz-delivery/site-seal.json\" --expected-digest \"$(cat \"$RUNNER_TEMP/bgz-delivery/site-tree.sha256\")\"\npython -B - <<'PY'\nimport json,os,sys\nsys.path.insert(0,'tools/media')\nimport delivery\nx=json.loads(delivery.get('https://api.github.com/repos/malin-bg/bgzona-win/git/ref/heads/main',32000))\nassert x['object']['sha']==os.environ['GITHUB_SHA'],'PROD_SOURCE_MOVED'\nPY\nif [[ -f \"$RUNNER_TEMP/bgz-prod-public.json\" ]]; then\n python -B tools/media/real_snapshot.py recheck --version \"$RUNNER_TEMP/bgz-prod-public.json\"\nfi",
           "env": {
             "GH_TOKEN": "${{ github.token }}"
           }
@@ -123,8 +177,9 @@
         }
       ],
       "outputs": {
-        "cid": "${{ steps.input.outputs.cid }}",
-        "checks": "${{ steps.input.outputs.checks }}"
+        "cid": "${{ steps.real_input.outputs.cid || steps.legacy_input.outputs.cid }}",
+        "checks": "${{ steps.real_input.outputs.checks || steps.legacy_input.outputs.checks }}",
+        "data_revision": "${{ steps.real_input.outputs.data_revision }}"
       }
     },
     "deploy": {
@@ -141,6 +196,15 @@
         "url": "${{ steps.deployment.outputs.page_url }}"
       },
       "steps": [
+        {
+          "name": "Recheck the exact PUBLIC and PROD refs before Pages",
+          "if": "needs.build.outputs.data_revision != ''",
+          "shell": "bash",
+          "env": {
+            "PUBLIC_COMMIT": "${{ needs.build.outputs.data_revision }}"
+          },
+          "run": "set -euo pipefail\n[[ \"$PUBLIC_COMMIT\" =~ ^[a-f0-9]{40}$ && \"$GITHUB_SHA\" =~ ^[a-f0-9]{40}$ ]]\npublic=\"$(git ls-remote --exit-code --refs https://github.com/malin-bg/bgzona-github-lab.git refs/heads/publisher-data)\"\nsource=\"$(git ls-remote --exit-code --refs https://github.com/malin-bg/bgzona-win.git refs/heads/main)\"\n[[ \"$public\" == \"$PUBLIC_COMMIT\"$'\t'refs/heads/publisher-data && \"$source\" == \"$GITHUB_SHA\"$'\t'refs/heads/main ]]\n"
+        },
         {
           "name": "Deploy this run accepted Pages artifact",
           "id": "deployment",
@@ -173,5 +237,5 @@
       ]
     }
   },
-  "run-name": "${{ inputs.verify_only && format('VERIFY PROD {0}:{1}', inputs.accepted_cid, inputs.published_run) || format('PROD {0}', inputs.accepted_cid || github.sha) }}"
+  "run-name": "${{ startsWith(inputs.input_trust, 'rs4n-prod:') && format('PROD PUBLIC {0} {1}', inputs.accepted_cid, inputs.input_trust) || (inputs.verify_only && format('VERIFY PROD {0}:{1}', inputs.accepted_cid, inputs.published_run) || format('PROD {0}', inputs.accepted_cid || github.sha)) }}"
 }
