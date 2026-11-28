@@ -10,7 +10,8 @@
         "tools/media/delivery.py",
         "tools/media/resolve_input.py",
         "tools/media/input-trust.json",
-        "tools/media/build.py"
+        "tools/media/build.py",
+        "tools/media/real_snapshot.py"
       ]
     },
     "workflow_dispatch": {
