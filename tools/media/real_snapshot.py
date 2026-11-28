@@ -21,7 +21,7 @@ DEV = 'malin-bg/bgzona-win-dev'
 PROD = 'malin-bg/bgzona-win'
 PUBLIC_REF = 'refs/heads/publisher-data'
 PUBLIC_ROOT = '05cfdeb41ca116dc07614906fbbdee9b3a597745'
-READER = '578ad7ad111f1d76015aa13ec958a2f0892ffe1c'
+READER = '0fb422f380fa3bbe42543fc474a0b8466b4e228e'
 OWNER = 252877943
 APP = 353092585
 OID = r'[a-f0-9]{40}'
@@ -137,6 +137,14 @@ def published():
 def select():
     if os.environ['GITHUB_EVENT_NAME'] == 'push':
         version = published()
+        event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+        if (event['before'] == 'a05cf85b1b7563665cd8a84354fa9fc9d39e9b58'
+                and event['head_commit']['message'] == 'Recover admitted PROD snapshot 537929b4'):
+            require(version is not None and version['cid'] ==
+                    '80b4c8e87a4d77a546458c98dde92102c7b380109580a94bf9b91b944cf26f18', 'RECOVERY_PREVIOUS_PROD')
+            return prove('46142617428', '46142777701',
+                         '4d8d0e2ad322ff89c3345d8fe3e2ee7b13895823',
+                         '537929b414252a4e866321b8ffdd821f370cf592400a46ed93e30f178019fd85')
         if version is not None:
             current_public(version['data_revision'])
         return version
