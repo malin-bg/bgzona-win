@@ -154,11 +154,12 @@ def homepage_article_cards(buildroot):
 
 def current_only_public(out,manifest,states):
  """Check the final tree, including files contributed by static mounts."""
- expected={r['publicPath'] for r in manifest['items']}
+ expected={r['publicPath'] for r in manifest['items'] if r['collection']!='videa'}
  actual={p.relative_to(out).as_posix() for col in ('kolaji','poslaniya')
          for p in (out/col/'full').rglob('*') if p.is_file()}
  hidden={key for key,state in states.items() if state!='published'}
- hidden_pages={('kolaji/kolaj-' if key.startswith('bgzona-p-') else 'poslaniya/p-')+key[-5:]+'/' for key in hidden}
+ prefixes={'p':'kolaji/kolaj-', 'm':'poslaniya/p-', 'v':'videa/v-'}
+ hidden_pages={prefixes[key[7]]+key[-5:]+'/' for key in hidden}
  bad_pages=sorted(rel for rel in hidden_pages if (out/rel).exists())
  stale=[]
  for p in out.rglob('*'):
@@ -173,7 +174,10 @@ def current_only_public(out,manifest,states):
 
 def validate(buildroot,baseline_output,report):
  manifest=json.loads((buildroot/'validated-manifest.json').read_bytes())
- states=json.loads((buildroot/'build-receipt.json').read_bytes())['states']
+ receipt=json.loads((buildroot/'build-receipt.json').read_bytes())
+ states=receipt['states']
+ command=receipt['command']
+ site=Path(command[command.index('--source')+1])
  out=buildroot/'public';rows=manifest['items'];result=[];pages={}
  def ck(label,ok,detail=None):result.append({'test':label,'status':'PASS' if ok else 'FAIL','detail':detail})
  current_ok,current_detail=current_only_public(out,manifest,states)
@@ -185,11 +189,30 @@ def validate(buildroot,baseline_output,report):
  slides=[urljoin(BASE,u) for u in json.loads((out/'media/slideshow.json').read_text(encoding='utf8'))['images']]
  expected_slides=[]
  for r in rows:
-  key=r['stem'];col=r['collection'];url=f'{col}/'+('kolaj-' if col=='kolaji' else 'p-')+f'{r["number"]:05d}/';expected=BASE+url
+  key=r['stem'];col=r['collection'];prefix={'kolaji':'kolaj-','poslaniya':'p-','videa':'v-'}[col]
+  url=f'{col}/{prefix}{r["number"]:05d}/';expected=BASE+url
   path=out/url/'index.html';ck('page:'+key,path.exists())
   if not path.exists():continue
   text=path.read_text(encoding='utf8');d=Doc(text);ck('canonical:'+key,d.metadata()['canonical']==[expected])
   art=d.select('article',**{'data-media-id':key});ck('identity-revision:'+key,len(art)==1 and art[0].get('data-revision')==str(r['revision']))
+  if col=='videa':
+   ogs=d.select('meta',property='og:image')
+   og=ogs[0]['content'] if len(ogs)==1 else ''
+   poster_source=site/'static'/'images/og-default.jpg' if r['ogPublicPath']=='images/og-default.jpg' else buildroot/'media'/r['og']
+   ck('video-local-OG:'+key,og==BASE+r['ogPublicPath']
+      and (out/r['ogPublicPath']).is_file()
+      and fhash(out/r['ogPublicPath'])==fhash(poster_source))
+   anchors={a.get('href') for a in d.select('a')}
+   ck('video-links:'+key,set(r['links'].values())<=anchors)
+   buttons={a['data-video-embed'] for a in d.select('button') if 'data-video-embed' in a}
+   ck('video-load-on-demand:'+key,buttons==set(r['frames'].values()) and not d.select('iframe'))
+   titles=d.select('meta',property='og:title');descriptions=d.select('meta',property='og:description')
+   txt=(buildroot/'media'/r['txt']).read_text('utf8')
+   ck('video-OG-text:'+key,[tag['content'] for tag in titles]==[r['title']]
+      and [tag['content'] for tag in descriptions]==([txt] if txt else []))
+   ck('sitemap:'+key,locs.count(expected)==1)
+   pages[key]={'url':expected,'og':og,'description':txt,'revision':r['revision'],'slideshow':False}
+   continue
   full=d.select('a',id='open-original')[0]['href'];fp=local(out,full)
   ck('exact-original-reference:'+key,urlsplit(full).path=='/'+r['publicPath'] and parse_qs(urlsplit(full).query).get('h')==[r['sha256']])
   ck('original-SHA256:'+key,fp.is_file() and fhash(fp)==r['sha256'])
@@ -227,8 +250,8 @@ def validate(buildroot,baseline_output,report):
   if refresh:
    # Preserve production's existing Hugo redirect contract, never DEV noindex.
    previous=baseline_output/rel;canonical=doc.metadata()['canonical']
-   native_media_alias=any(rel.as_posix()==col+'/page/1/index.html' and sum(r['collection']==col for r in rows)>50
-                          and canonical==[BASE+col+'/'] and not rr for col in ('kolaji','poslaniya'))
+   native_media_alias=any(rel.as_posix()==col+'/page/1/index.html' and (col=='videa' or sum(r['collection']==col for r in rows)>50)
+                          and canonical==[BASE+col+'/'] and not rr for col in ('kolaji','poslaniya','videa'))
    valid=((previous.is_file() and doc.metadata()==Doc(previous.read_text(encoding='utf8')).metadata() or native_media_alias)
           and len(refresh)==1 and len(canonical)==1 and canonical[0].startswith(BASE)
           and refresh[0].get('content')=='0; url='+canonical[0])

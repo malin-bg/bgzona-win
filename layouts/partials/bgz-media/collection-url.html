@@ -1,5 +1,8 @@
 {{- $url := .Permalink -}}
-{{- if and site.Params.media.enabled .IsSection (in (slice "kolaji" "poslaniya") .Section) (gt (len .RegularPages) 50) -}}
+{{- if and site.Params.media.enabled .IsSection (eq .Section "videa") -}}
+  {{- $pager := partial "bgz-media/video-paginator.html" . -}}
+  {{- $url = $pager.URL | absURL -}}
+{{- else if and site.Params.media.enabled .IsSection (in (slice "kolaji" "poslaniya") .Section) (gt (len .RegularPages) 50) -}}
   {{- $pager := .Paginate ((.RegularPages.ByParam "number").Reverse) 50 -}}
   {{- $url = $pager.URL | absURL -}}
 {{- end -}}

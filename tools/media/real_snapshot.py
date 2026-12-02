@@ -21,7 +21,7 @@ DEV = 'malin-bg/bgzona-win-dev'
 PROD = 'malin-bg/bgzona-win'
 PUBLIC_REF = 'refs/heads/publisher-data'
 PUBLIC_ROOT = '05cfdeb41ca116dc07614906fbbdee9b3a597745'
-READER = '0fb422f380fa3bbe42543fc474a0b8466b4e228e'
+READER = '74bdae1fee29689bb81a5a4f3716461fba1f6df2'
 OWNER = 252877943
 APP = 353092585
 OID = r'[a-f0-9]{40}'
@@ -191,9 +191,9 @@ def render(site, reader, repository, work, hugo, version):
     verify(public, work / 'site-seal.json', tree)
     atomic(work / 'site-tree.sha256', (tree + '\n').encode('ascii'))
     pairs = {}
-    paths = {'/media-version.json', '/', '/kolaji/', '/poslaniya/'}
+    paths = {'/media-version.json', '/', '/kolaji/', '/poslaniya/', '/videa/'}
     for row in report['pages'].values():
-        for field in ('url', 'full', 'og'):
+        for field in ('url', 'full', 'og') if 'full' in row else ('url', 'og'):
             url = urlsplit(row[field])
             require(url.netloc in ('', 'bgzona.win'), 'PROD_CHECK_ORIGIN')
             paths.add(url.path)

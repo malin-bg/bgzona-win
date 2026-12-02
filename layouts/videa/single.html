@@ -1,0 +1,22 @@
+{{ define "main" }}
+<article class="bgz-video-page" data-media-id="{{ .Params.stem }}" data-revision="{{ .Params.revision }}">
+  <header class="post-header"><h1 class="post-title">{{ .Title }}</h1></header>
+  <div class="bgz-video-player" data-video-player>
+    <img data-video-poster src="{{ .Params.poster }}" width="{{ .Params.poster_width }}"
+         height="{{ .Params.poster_height }}" alt="">
+    <div class="bgz-video-frame" data-video-frame></div>
+    <div class="bgz-video-controls">
+      {{ with .Params.frames.odysee }}<button type="button" class="media-dialog-button" data-video-embed="{{ . }}" hidden>Зареди плейъра на Odysee</button>{{ end }}
+      {{ with .Params.frames.dtube }}<button type="button" class="media-dialog-button" data-video-embed="{{ . }}" hidden>Зареди плейъра на DTube</button>{{ end }}
+    </div>
+  </div>
+  {{ with .Params.usertext }}<div class="bgz-video-description">{{ . }}</div>{{ end }}
+  <div class="media-page-controls">{{ partial "bgz-media/actions.html" (dict "page" . "single" true) }}</div>
+  <ul class="bgz-video-links">
+    {{ with .Params.links.odysee }}<li><a href="{{ . }}">Отвори в Odysee</a></li>{{ end }}
+    {{ with .Params.links.dtube }}<li><a href="{{ . }}">Отвори в DTube</a></li>{{ end }}
+  </ul>
+</article>
+{{ $script := resources.Get "js/bgz-video.js" | fingerprint }}
+<script src="{{ $script.RelPermalink }}" defer></script>
+{{ end }}

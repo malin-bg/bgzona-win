@@ -139,6 +139,16 @@
   });
 
   // Copy and lightbox are independent of the optional collage slideshow fetch.
+  const isVideoPage = document.querySelector('.bgz-video-section, .bgz-video-page');
+  if (isVideoPage) {
+    // The site's custom footer replaces PaperMod's theme toggle handler.
+    document.getElementById('theme-toggle')?.addEventListener('click', () => {
+      const { dataset } = document.documentElement;
+      dataset.theme = dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('pref-theme', dataset.theme);
+    });
+    return;
+  }
   const config = window.mediaConfig;
   if (!config || document.querySelector('[data-media-collection="poslaniya"]')) return;
   const mode = new URLSearchParams(location.search).get('slideshow');

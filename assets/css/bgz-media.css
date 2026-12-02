@@ -163,3 +163,66 @@ main.main:has(> .bgz-media-page) { max-width: 1200px; }
   font-weight: 600;
   pointer-events: none;
 }
+
+/* Native media pager; existing card styles and focus rules remain unchanged. */
+.media-pagination { margin-block: 24px; }
+.media-pagination ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; list-style: none; }
+.media-pagination :is(a, span) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; }
+.media-pagination a:hover { background: var(--code-bg); }
+.media-pagination [aria-current="page"] { background: var(--primary); color: var(--theme); font-weight: 600; }
+
+body.list main.main:has(> .bgz-video-section) {
+  display: block !important;
+  width: 100%;
+  max-width: none;
+  padding-inline: clamp(12px, 2vw, 32px);
+}
+main.main:has(> .bgz-video-page) { max-width: 1040px; }
+.bgz-video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+.bgz-video-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.bgz-video-card-link { display: block; }
+.bgz-video-card h2 { font-size: 1.15rem; margin-block: 10px 0; overflow-wrap: anywhere; }
+.bgz-video-section .media-actions-no-original,
+.bgz-video-page .media-actions-no-original { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bgz-video-card img, .bgz-video-player > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #17191c;
+  border-radius: var(--radius);
+}
+.bgz-video-player > img[hidden] { display: none; }
+.bgz-video-frame iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  aspect-ratio: 16 / 9;
+}
+.bgz-video-description { margin-block: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bgz-video-controls, .bgz-video-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 14px;
+}
+.bgz-video-links { list-style: none; }
+.bgz-video-links a { text-decoration: underline; }
+.bgz-video-section :is(a, button):focus-visible,
+.bgz-video-page :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .bgz-video-grid { grid-template-columns: minmax(0, 1fr); }
+}

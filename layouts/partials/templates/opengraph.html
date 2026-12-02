@@ -8,6 +8,7 @@
 {{- if and .Params.media (in (slice "poslaniya" "kolaji") .Params.collection) }}
   {{- with strings.TrimSpace (.Params.usertext | default "") }}{{- $ogTitle = . }}{{- end }}
 {{- end }}
+{{- if eq .Params.collection "videa" }}{{- $ogTitle = .Title }}{{- end }}
 {{- with $ogTitle }}
   <meta property="og:title" content="{{ . }}">
 {{- end }}
@@ -23,7 +24,7 @@
 {{- end }}
 
 {{- if .IsPage }}
-  <meta property="og:type" content="article">
+  <meta property="og:type" content="{{ if eq .Params.collection "videa" }}video.other{{ else }}article{{ end }}">
   {{- with .Section }}
     <meta property="article:section" content="{{ . }}">
   {{- end }}

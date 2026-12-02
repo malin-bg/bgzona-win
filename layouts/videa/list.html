@@ -1,0 +1,35 @@
+{{ define "main" }}
+<section class="bgz-video-section" aria-labelledby="video-title">
+  <header class="page-header"><h1 id="video-title">{{ .Title }}</h1></header>
+  {{ if site.Params.media.enabled }}
+    {{ $pager := partial "bgz-media/video-paginator.html" . }}
+    {{ with $pager.Pages }}
+    <div class="bgz-video-grid">
+      {{ range . }}
+      <article class="bgz-video-card">
+        <a href="{{ .RelPermalink }}" class="bgz-video-card-link">
+          <img src="{{ .Params.poster }}" width="{{ .Params.poster_width }}"
+               height="{{ .Params.poster_height }}" loading="lazy" alt="">
+          <h2>{{ .Title }}</h2>
+        </a>
+        {{ with .Params.activity }}<span class="media-freshness" data-published-at="{{ .published_at | default 0 }}" data-updated-at="{{ .updated_at | default 0 }}" hidden></span>{{ end }}
+        {{ with .Params.usertext }}<p class="bgz-video-description">{{ . }}</p>{{ end }}
+        <div class="media-card-controls">{{ partial "bgz-media/actions.html" (dict "page" . "single" false) }}</div>
+      </article>
+      {{ end }}
+    </div>
+    {{ end }}
+    {{ if gt $pager.TotalPages 1 }}{{ partial "bgz-media/pagination.html" $pager }}{{ end }}
+  {{ end }}
+  {{ with .Content }}<div class="post-content">{{ . }}</div>{{ end }}
+  {{ $linked := slice }}
+  {{ range .RegularPages }}{{ with .Params.links.odysee }}{{ $linked = $linked | append . }}{{ end }}{{ end }}
+  {{ $legacy := where .Params.legacy_videos "url" "not in" $linked }}
+  {{ with $legacy }}
+  <div class="post-content">
+    <h2>Първи видеа</h2>
+    <ul>{{ range . }}<li><a href="{{ .url }}">{{ .title }}</a></li>{{ end }}</ul>
+  </div>
+  {{ end }}
+</section>
+{{ end }}

@@ -112,7 +112,7 @@
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
             "repository": "malin-bg/bgzona-win-dev",
-            "ref": "0fb422f380fa3bbe42543fc474a0b8466b4e228e",
+            "ref": "74bdae1fee29689bb81a5a4f3716461fba1f6df2",
             "path": ".bgz-snapshot-code",
             "fetch-depth": 1,
             "persist-credentials": false

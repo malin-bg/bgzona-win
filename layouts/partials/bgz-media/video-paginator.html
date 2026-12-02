@@ -1,0 +1,6 @@
+{{- $pages := (.RegularPages.ByParam "number").Reverse -}}
+{{- with site.Data.videa.pinned -}}
+  {{- $pinned := where $pages "Params.stem" . -}}
+  {{- $pages = union $pinned (complement $pinned $pages) -}}
+{{- end -}}
+{{- return (.Paginate $pages 24) -}}
