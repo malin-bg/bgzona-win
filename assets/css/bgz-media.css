@@ -105,11 +105,13 @@ main.main:has(> .bgz-media-page) { max-width: 1200px; }
 }
 #media-lightbox { width: min(1200px, calc(100vw - 24px)); }
 #media-lightbox[open] { display: flex; flex-direction: column; gap: 10px; }
-#media-lightbox::backdrop, #slideshow::backdrop { background: rgb(0 0 0 / 85%); }
-.media-lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#media-lightbox::backdrop { background: rgb(0 0 0 / 85%); }
+#slideshow, #slideshow::backdrop { background: #000; }
+#slideshow { border-color: #000; }
+.media-lightbox-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 #lightbox-counter { font-size: 14px; }
 .media-lightbox-image { min-height: 0; display: flex; justify-content: center; align-items: center; }
-#lightbox-image { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; touch-action: pan-y; }
+#lightbox-image { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; touch-action: pan-y pinch-zoom; }
 #lightbox-image { cursor: zoom-in; }
 #lightbox-view-toggle { margin-inline-start: auto; }
 #media-lightbox.media-immersive {
@@ -129,7 +131,7 @@ main.main:has(> .bgz-media-page) { max-width: 1200px; }
 .media-immersive .media-lightbox-image { flex: 1; overflow: hidden; }
 .media-immersive #lightbox-image { max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); cursor: zoom-out; }
 .media-immersive .media-lightbox-navigation { display: none; }
-.media-lightbox-navigation { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.media-lightbox-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .media-dialog-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--primary); border-radius: 6px; font-size: 14px; }
 .media-dialog-button:disabled { opacity: .45; cursor: default; }
 #slide-image { width: 85vw; height: 80vh; object-fit: contain; }

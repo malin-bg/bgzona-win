@@ -8,8 +8,11 @@
       {{ range . }}
       <article class="bgz-video-card">
         <a href="{{ .RelPermalink }}" class="bgz-video-card-link">
-          <img src="{{ .Params.poster }}" width="{{ .Params.poster_width }}"
-               height="{{ .Params.poster_height }}" loading="lazy" alt="">
+          <span class="bgz-video-preview">
+            <img src="{{ .Params.poster }}" width="{{ .Params.poster_width }}"
+                 height="{{ .Params.poster_height }}" loading="lazy" alt="">
+            <span class="bgz-video-play-mark" aria-hidden="true">{{ partial "bgz-icon.html" "play" }}</span>
+          </span>
           <h2>{{ .Title }}</h2>
         </a>
         {{ with .Params.activity }}<span class="media-freshness" data-published-at="{{ .published_at | default 0 }}" data-updated-at="{{ .updated_at | default 0 }}" hidden></span>{{ end }}
@@ -28,7 +31,7 @@
   {{ with $legacy }}
   <div class="post-content">
     <h2>Първи видеа</h2>
-    <ul>{{ range . }}<li><a href="{{ .url }}">{{ .title }}</a></li>{{ end }}</ul>
+    <ul>{{ range . }}<li><a href="{{ .url }}"{{ if partial "bgz-external-link.html" .url }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .title }}</a></li>{{ end }}</ul>
   </div>
   {{ end }}
 </section>

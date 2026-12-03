@@ -1,5 +1,5 @@
 <div class="link-card">
-  <a class="link-card__a" href="{{ .Get 0 }}" target="_blank" rel="noopener">
+  <a class="link-card__a" href="{{ .Get 0 }}"{{ if partial "bgz-external-link.html" (.Get 0) }} target="_blank" rel="noopener noreferrer"{{ end }}>
     {{- $img := .Get 1 -}}
     {{- $title := .Get 2 -}}
     {{- $desc := .Get 3 -}}

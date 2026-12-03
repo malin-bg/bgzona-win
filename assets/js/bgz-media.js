@@ -14,6 +14,7 @@
         const isUpdated = updated > 0 && updated <= now && now < updated + 7 * day;
         badge.textContent = isNew ? 'Ново' : isUpdated ? 'Обновено' : '';
         badge.hidden = !badge.textContent;
+        badge.dataset.freshness = isNew ? 'new' : isUpdated ? 'updated' : '';
         if (isNew) nextChange = Math.min(nextChange, published + 14 * day);
         else if (isUpdated) nextChange = Math.min(nextChange, updated + 7 * day);
       }
@@ -36,7 +37,7 @@
 
   function setImmersive(active) {
     box.classList.toggle('media-immersive', active);
-    viewToggle.textContent = active ? 'Назад' : 'Само изображение';
+    viewToggle.querySelector('[data-lightbox-view-label]').textContent = active ? 'Назад' : 'Само изображение';
     viewToggle.setAttribute('aria-pressed', String(active));
     image.setAttribute('aria-pressed', String(active));
     image.setAttribute('aria-label', `${image.alt || 'Изображение'}. ${active ? 'Назад към бутоните' : 'Само изображение'}`);
@@ -134,36 +135,35 @@
       catch { try { copied = fallbackCopy(button.dataset.copyUrl); } catch { /* Show failure below. */ } }
       button.focus({ preventScroll: true });
       status.textContent = copied ? 'Копирано!' : 'Копирането не е достъпно в този браузър.';
-      timer = setTimeout(() => { status.textContent = ''; }, 5000);
+      status.dataset.copyState = copied ? 'success' : 'error';
+      button.dataset.copyState = status.dataset.copyState;
+      timer = setTimeout(() => {
+        status.textContent = '';
+        delete status.dataset.copyState;
+        delete button.dataset.copyState;
+      }, 5000);
     });
   });
 
   // Copy and lightbox are independent of the optional collage slideshow fetch.
-  const isVideoPage = document.querySelector('.bgz-video-section, .bgz-video-page');
-  if (isVideoPage) {
-    // The site's custom footer replaces PaperMod's theme toggle handler.
-    document.getElementById('theme-toggle')?.addEventListener('click', () => {
-      const { dataset } = document.documentElement;
-      dataset.theme = dataset.theme === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('pref-theme', dataset.theme);
-    });
-    return;
-  }
+  if (document.querySelector('.bgz-video-section, .bgz-video-page')) return;
   const config = window.mediaConfig;
   if (!config || document.querySelector('[data-media-collection="poslaniya"]')) return;
   const mode = new URLSearchParams(location.search).get('slideshow');
   const src = mode === 'missing' ? '/media/missing.json' : mode === 'broken' ? '/media/broken.json' : config.slideshowURL;
-  let slides = [], idleTimer = null, slideTimer = null, index = 0;
+  let slides = [], idleTimer = null, slideTimer = null, index = 0, ignoreMouseUntil = 0;
   const show = document.querySelector('#slideshow'), slide = document.querySelector('#slide-image');
   const shuffle = list => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } };
-  function open() {
+  function open(manual = false) {
     if (!slides.length || show.open || box?.open) return;
+    ignoreMouseUntil = manual ? performance.now() + 5000 : 0;
     clearTimeout(idleTimer); clearInterval(slideTimer); shuffle(slides);
     index = Math.floor(Math.random() * slides.length);
     slide.src = slides[index]; show.showModal();
     slideTimer = setInterval(() => { index = (index + 1) % slides.length; slide.src = slides[index]; }, config.slideMs);
   }
-  function reset() {
+  function reset(event) {
+    if (show.open && event?.type === "pointermove" && event.pointerType === "mouse" && performance.now() < ignoreMouseUntil) return;
     clearTimeout(idleTimer); clearInterval(slideTimer);
     if (show.open) show.close();
     if (slides.length) idleTimer = setTimeout(open, config.idleMs);
@@ -172,7 +172,7 @@
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[href="#slideshow"]');
     if (!link) return;
-    event.preventDefault(); open();
+    event.preventDefault(); open(true);
   });
   fetch(src).then(response => { if (!response.ok) throw Error('HTTP ' + response.status); return response.json(); })
     .then(data => {

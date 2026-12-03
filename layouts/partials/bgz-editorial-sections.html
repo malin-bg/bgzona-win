@@ -1,0 +1,42 @@
+{{- /* These two editorial pages use top-level Markdown H2s as section boundaries. */ -}}
+{{- $boundary := "<!-- bgz-editorial-section -->" -}}
+{{- $parts := split (replaceRE "(?m)^(<h2\\b[^>]*>)" (printf "%s${1}" $boundary) .content) $boundary -}}
+{{- index $parts 0 | safeHTML -}}
+{{- range after 1 $parts -}}
+  {{- $part := . -}}
+  {{- $class := "bgz-principle" -}}
+  {{- if $.home -}}
+    {{- $class = "bgz-home-section" -}}
+    {{- if hasPrefix $part "<h2 id=\"какви-теми-ще-намериш-тук\"" -}}
+      {{- $class = "bgz-home-section bgz-home-topics" -}}
+      {{- with findRE "(?s)<ul>.*?</ul>" $part 1 -}}
+        {{- $list := index . 0 -}}
+        {{- $linkPattern := "(?s)<a\\b[^>]*>.*?</a>" -}}
+        {{- $links := findRE $linkPattern $list -}}
+        {{- $other := replaceRE "(?:</?(?:ul|li|p)>|[\\s–—-]+)" "" (replaceRE $linkPattern "" $list) -}}
+        {{- if and $links (not $other) -}}
+          {{- $items := slice -}}
+          {{- range $links -}}
+            {{- $items = $items | append (printf "<li>%s</li>" .) -}}
+          {{- end -}}
+          {{- $part = replace $part $list (printf "<ul class=\"bgz-topic-grid\" role=\"list\">%s</ul>" (delimit $items "\n")) 1 -}}
+        {{- end -}}
+      {{- end -}}
+    {{- else if hasPrefix $part "<h2 id=\"топ-10-принципа\"" -}}
+      {{- with findRE "(?s)<p>.*?</p>" $part 1 -}}
+        {{- $original := index . 0 -}}
+        {{- $lines := split (replaceRE "<br\\s*/?>" $boundary (strings.TrimSuffix "</p>" (strings.TrimPrefix "<p>" $original))) $boundary -}}
+        {{- if gt (len $lines) 1 -}}
+          {{- $items := slice -}}
+          {{- range $lines -}}
+            {{- if strings.TrimSpace . -}}
+              {{- $items = $items | append (printf "<span>%s</span>" .) -}}
+            {{- end -}}
+          {{- end -}}
+          {{- $part = replace $part $original (printf "<p class=\"bgz-home-principles\">%s</p>" (delimit $items "")) 1 -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  <section class="{{ $class }}">{{ $part | safeHTML }}</section>
+{{- end -}}

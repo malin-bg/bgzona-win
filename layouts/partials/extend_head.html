@@ -1,1 +1,3 @@
 <link rel="stylesheet" href="/css/custom.css">
+{{- $editorial := resources.Get "css/bgz-editorial.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $editorial.RelPermalink }}" integrity="{{ $editorial.Data.Integrity }}" crossorigin="anonymous">

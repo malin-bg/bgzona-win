@@ -1,0 +1,1 @@
+{{- return (slice "bgzona.win" "www.bgzona.win" "dev.bgzona.win" ((urls.Parse site.BaseURL).Hostname | lower) | uniq) -}}

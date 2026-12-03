@@ -1,5 +1,5 @@
 <a href="{{ .Destination | safeURL }}"
-{{- if strings.HasPrefix .Destination "http" -}}
+{{- if partial "bgz-external-link.html" .Destination -}}
   target="_blank" rel="noopener noreferrer"
 {{- end -}}
 >{{ .Text | safeHTML }}</a>

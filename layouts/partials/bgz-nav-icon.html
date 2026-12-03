@@ -1,0 +1,12 @@
+{{- $icons := dict
+  "principi" "M12 22c5-2.5 8-6 8-11V5l-8-3-8 3v6c0 5 3 8.5 8 11Zm-3-10 2 2 4-4"
+  "statii" "M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"
+  "bezobraziya" "M12 3 2 20h20L12 3z M12 9v4 m0 3h.01"
+  "videa" "M3 5h18v14H3z M10 9l5 3-5 3z"
+  "poslaniya" "M3 4h18v13H9l-6 4z M7 9h10 M7 12h7"
+  "kolaji" "M3 3h18v18H3z M3 17l5-5 4 4 3-3 6 6 M16 8h.01"
+  "humor" "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M8 10h.01 m8 0h.01 M8 14q4 5 8 0"
+-}}
+{{- with index $icons . -}}
+<svg class="bgz-nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{ . }}"></path></svg>
+{{- end -}}

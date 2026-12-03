@@ -1,0 +1,11 @@
+{{- $external := false -}}
+{{- $url := strings.TrimSpace . -}}
+{{- if findRE "(?i)^(https?://|//)" $url -}}
+  {{- with try (urls.Parse $url) -}}
+    {{- with .Value -}}
+      {{- $host := lower .Hostname -}}
+      {{- $external = and (ne $host "") (not (in (partial "bgz-site-hosts.html" .) $host)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $external -}}

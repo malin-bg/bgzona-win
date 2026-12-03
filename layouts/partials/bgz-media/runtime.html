@@ -3,13 +3,13 @@
 <dialog id="media-lightbox" aria-label="Преглед на изображение">
   <div class="media-lightbox-bar">
     <span id="lightbox-counter" role="status" aria-live="polite"></span>
-    <button id="lightbox-view-toggle" class="media-dialog-button" type="button" aria-pressed="false" aria-controls="media-lightbox">Само изображение</button>
-    <button id="lightbox-close" class="media-dialog-button" type="button" autofocus aria-label="Затвори прегледа (Escape)">Затвори ✕</button>
+    <button id="lightbox-view-toggle" class="media-dialog-button" type="button" aria-pressed="false" aria-controls="media-lightbox">{{ partial "bgz-icon.html" "view" }}<span data-lightbox-view-label>Само изображение</span></button>
+    <button id="lightbox-close" class="media-dialog-button" type="button" autofocus aria-label="Затвори прегледа (Escape)">{{ partial "bgz-icon.html" "close" }}<span>Затвори</span></button>
   </div>
   <div class="media-lightbox-image"><img id="lightbox-image" alt="" role="button" tabindex="0" aria-pressed="false" aria-label="Само изображение"></div>
   <div class="media-lightbox-navigation">
     <button id="lightbox-prev" class="media-dialog-button" type="button" aria-label="Предишно изображение">← Предишно</button>
-    <a id="lightbox-page" class="media-dialog-button" target="_blank" rel="noopener noreferrer" aria-label="Страница на изображението (нов раздел)">Страница ↗</a>
+    <a id="lightbox-page" class="media-dialog-button" aria-label="Страница на изображението">{{ partial "bgz-icon.html" "image" }}<span>Страница</span></a>
     <button id="lightbox-next" class="media-dialog-button" type="button" aria-label="Следващо изображение">Следващо →</button>
   </div>
 </dialog>

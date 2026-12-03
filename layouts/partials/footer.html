@@ -1,21 +1,32 @@
 <footer class="footer">
-  <span>© 2026 BG Зона - независима и неутрална България</span><br>
-  <span>
-    <a href="https://www.facebook.com/bgzona.win/" target="_blank" rel="noopener noreferrer">Facebook</a> ·
+  <div class="bgz-footer-inner">
+  <span class="bgz-footer-copyright">© 2026 BG Зона - независима и неутрална България</span>
+  <span class="bgz-footer-group">
+    <a href="https://www.facebook.com/bgzona.win/" target="_blank" rel="noopener noreferrer">{{ partial "bgz-icon.html" "facebook" }}<span>Facebook</span></a> ·
     Създадено от Малин с помощта на ChatGPT
-  </span><br>
-  <span>
-    <a href="https://t.me/bgzona" target="_blank" rel="noopener noreferrer">Telegram канал - bgzona.win</a> ·
-    <a href="https://t.me/bgzona_win" target="_blank" rel="noopener noreferrer">Telegram група - bgzona.win</a>
-  </span><br>
-  <span>
-    <a href="https://odysee.com/@bgzona.win:5" target="_blank" rel="noopener noreferrer">bgzona.win - Официален видео канал</a> ·
-    <a href="https://odysee.com/@bgzona.kolaji:b" target="_blank" rel="noopener noreferrer">bgzona.win - Колажи и изображения</a>
-  </span><br>
-  <span>
-    <a href="https://d.tube/channel/bgzona" target="_blank" rel="noopener noreferrer">bgzona.win - Алтернативен канал за видео в DTube</a>
   </span>
+  <span class="bgz-footer-group">
+    <a href="https://t.me/bgzona" target="_blank" rel="noopener noreferrer">{{ partial "bgz-icon.html" "telegram" }}<span>Telegram канал - bgzona.win</span></a> ·
+    <a href="https://t.me/bgzona_win" target="_blank" rel="noopener noreferrer">{{ partial "bgz-icon.html" "telegram" }}<span>Telegram група - bgzona.win</span></a>
+  </span>
+  <span class="bgz-footer-group">
+    <a href="https://odysee.com/@bgzona.win:5" target="_blank" rel="noopener noreferrer">{{ partial "bgz-icon.html" "play" }}<span>bgzona.win - Официален видео канал</span></a> ·
+    <a href="https://odysee.com/@bgzona.kolaji:b" target="_blank" rel="noopener noreferrer">{{ partial "bgz-icon.html" "image" }}<span>bgzona.win - Колажи и изображения</span></a>
+  </span>
+  <span class="bgz-footer-group">
+    <a href="https://d.tube/channel/bgzona" target="_blank" rel="noopener noreferrer">{{ partial "bgz-icon.html" "play" }}<span>bgzona.win - Алтернативен канал за видео в DTube</span></a>
+  </span>
+  </div>
 </footer>
+
+{{- if not site.Params.disableScrollToTop }}
+<a href="#top" id="top-link" class="top-link" accesskey="g" aria-label="Най-горе" title="Най-горе (Alt + G)" hidden>
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg>
+</a>
+{{- end }}
+{{- $editorial := resources.Get "js/bgz-editorial.js" | minify | fingerprint }}
+<script defer data-site-hosts="{{ partial "bgz-site-hosts.html" . | jsonify }}" src="{{ $editorial.RelPermalink }}" integrity="{{ $editorial.Data.Integrity }}" crossorigin="anonymous"></script>
+
 
 {{ if site.Params.media.enabled }}
 {{ partial "bgz-media/runtime.html" . }}
@@ -36,6 +47,7 @@
   let slides = [];
   let idx = 0;
   let isOpen = false;
+  let ignoreMouseUntil = 0;
 
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
@@ -84,6 +96,7 @@
 
     ["mousemove", "mousedown", "keydown", "touchstart", "wheel"].forEach(evt => {
       overlay.addEventListener(evt, function (e) {
+        if (e.type === "mousemove" && performance.now() < ignoreMouseUntil) return;
         e.preventDefault();
         hideOverlay();
       }, { passive: false });
@@ -112,8 +125,9 @@
     preload(ASSETS_BASE + next);
   }
 
-  function showOverlay() {
+  function showOverlay(manual = false) {
     if (isOpen) return;
+    ignoreMouseUntil = manual ? performance.now() + 5000 : 0;
     ensureOverlay();
 
     const overlay = document.getElementById("bgz-slideshow-overlay");
@@ -229,7 +243,7 @@
         const a = e.target.closest && e.target.closest('a[href="#slideshow"]');
         if (!a) return;
         e.preventDefault();
-        if (slides.length) showOverlay();
+        if (slides.length) showOverlay(true);
       });
 
       if (document.readyState === "loading") {

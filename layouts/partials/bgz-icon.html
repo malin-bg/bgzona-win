@@ -1,0 +1,13 @@
+{{- $paths := dict
+  "play" "M9 5l11 7-11 7z"
+  "facebook" "M14 21v-8h3l.7-4H14V7c0-1 .5-2 2-2h2V2h-3a5 5 0 0 0-5 5v2H7v4h3v8"
+  "copy" "M9 8h11v13H9z M15 8V3H4v13h5"
+  "external" "M13 5h6v6 m0-6-9 9 m6 0v5H5V8h5"
+  "telegram" "M21 4 3 11l6 2 2 6 3-4 4 3 3-14z M9 13l8-5"
+  "image" "M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01"
+  "view" "M8 3H3v5 m13-5h5v5 M3 16v5h5 m13-5v5h-5"
+  "close" "M6 6l12 12M18 6 6 18"
+-}}
+{{- with index $paths . -}}
+<svg class="bgz-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ . }}"></path></svg>
+{{- end -}}
